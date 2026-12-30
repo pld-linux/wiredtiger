@@ -1,5 +1,4 @@
 # TODO:
-# -DENABLE_S3 (BR: aws-sdk-cpp: aws-cpp-sdk-s3-crt, aws-cpp-sdk-core)
 # -DENABLE_AZURE (BR: azure-sdk-for-cpp: azure-storage-blobs-cpp, azure-core-cpp)
 #
 # Conditional build:
@@ -8,6 +7,7 @@
 %bcond_without	gcp		# Google Cloud Platform support
 %bcond_without	memkind		# NVRAM/SSD block caches support via memkind
 %bcond_without	qpl		# IAA compression via libqpl
+%bcond_with	s3		# S3 store
 #
 %ifnarch %{x8664}
 %undefine	with_qpl
@@ -26,8 +26,13 @@ Source0:	https://github.com/wiredtiger/wiredtiger/archive/%{version}/%{name}-%{v
 Patch0:		%{name}-buildtype.patch
 Patch1:		%{name}-includes.patch
 Patch2:		%{name}-install.patch
+Patch3:		%{name}-s3.patch
+Patch4:		%{name}-swig-1.patch
+Patch5:		%{name}-swig-2.patch
 URL:		https://source.wiredtiger.com/
 %{?with_qpl:BuildRequires:	accel-config-devel}
+# aws-cpp-sdk-s3-crt, aws-cpp-sdk-core
+%{?with_s3:BuildRequires:	aws-sdk-cpp-devel}
 BuildRequires:	cmake >= 3.10
 # google_cloud_cpp_storage, google_cloud_cpp_common
 %{?with_gcp:BuildRequires:	google-cloud-cpp-devel >= 2.6.0}
@@ -98,9 +103,13 @@ Interfejs Pythona do silnika danych WiredTiger.
 %patch -P0 -p1
 %patch -P1 -p1
 %patch -P2 -p1
+%patch -P3 -p1
+%patch -P4 -p1
+%patch -P5 -p1
 
 # modules, not executables
 %{__sed} -i -e '1s,#!/usr/bin/env python$,#,' lang/python/wiredtiger/*.py
+%{__sed} -i -e '/APPEND gnu_flags "-Werror"/d' cmake/strict/strict_flags_helpers.cmake
 
 %build
 install -d build
@@ -109,6 +118,7 @@ cd build
 # test/checkpoint/test_checkpoint.c:571:35: error: initializer-string for array of `char` truncates NUL terminator but destination lacks `nonstring` attribute (5 chars into 4 available) [-Werror=unterminated-string-initialization]
 # test/csuite/config/main.c: In function `handle_wiredtiger_message':
 # test/csuite/config/main.c:297:12: error: assignment discards `const' qualifier from pointer target type [-Werror=discarded-qualifiers]
+
 CFLAGS="%{rpmcflags} -Wno-error=unterminated-string-initialization -Wno-error=discarded-qualifiers"
 %cmake .. \
 	-DCMAKE_INSTALL_INCLUDEDIR=include \
@@ -118,6 +128,7 @@ CFLAGS="%{rpmcflags} -Wno-error=unterminated-string-initialization -Wno-error=di
 	-DENABLE_LZ4=ON \
 	%{?with_memkind:-DENABLE_MEMKIND=ON} \
 	-DENABLE_PYTHON=%{__ON_OFF python} \
+	%{?with_s3:-DENABLE_S3=ON} \
 	-DENABLE_SNAPPY=ON \
 	-DENABLE_SODIUM=ON \
 	%{?with_static_libs:-DENABLE_STATIC=ON} \
@@ -159,6 +170,9 @@ rm -rf $RPM_BUILD_ROOT
 %{_libdir}/libwiredtiger_iaa.so
 %endif
 %{_libdir}/libwiredtiger_lz4.so
+%if %{with s3}
+%{_libdir}/libwiredtiger_s3_store.so
+%endif
 %{_libdir}/libwiredtiger_snappy.so
 %{_libdir}/libwiredtiger_sodium.so
 %{_libdir}/libwiredtiger_zlib.so

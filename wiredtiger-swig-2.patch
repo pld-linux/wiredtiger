@@ -1,0 +1,88 @@
+From 71c1d389970e8f0e382b3e46b1d3d55c47e7c01b Mon Sep 17 00:00:00 2001
+From: Hari Babu Kommi <haribabu.kommi@mongodb.com>
+Date: Mon, 10 Aug 2026 17:00:06 +1000
+Subject: [PATCH] WT-18279 Update Python SWIG C API usage (#14383)
+
+Update the Python SWIG typemaps to use the Python 3 C API equivalents
+for integer and string operations. This allows the generated wrapper to
+compile with SWIG 4.5 and current Python 3 versions.
+---
+ lang/python/wiredtiger.i | 20 ++++++++++----------
+ 1 file changed, 10 insertions(+), 10 deletions(-)
+
+diff --git a/lang/python/wiredtiger.i b/lang/python/wiredtiger.i
+index f6203b16b22..3d804477222 100644
+--- a/lang/python/wiredtiger.i
++++ b/lang/python/wiredtiger.i
+@@ -132,9 +132,9 @@ from packing import pack, unpack
+ 		PyObject_SetAttrString($result, "is_version_cursor",
+ 		    PyBool_FromLong(version_cursor != 0));
+ 		PyObject_SetAttrString($result, "key_format",
+-		    PyString_InternFromString((*$1)->key_format));
++		    PyUnicode_InternFromString((*$1)->key_format));
+ 		PyObject_SetAttrString($result, "value_format",
+-		    PyString_InternFromString((*$1)->value_format));
++		    PyUnicode_InternFromString((*$1)->value_format));
+ 
+ 		if (__wt_calloc_def((WT_SESSION_IMPL *)(*$1)->session, 1, &pcb) != 0)
+ 			SWIG_exception_fail(SWIG_MemoryError, "WT calloc failed");
+@@ -163,9 +163,9 @@ from packing import pack, unpack
+ 		PyObject_SetAttrString(o, "data", PyBytes_FromStringAndSize(
+ 		    $1[i].data.data, $1[i].data.size));
+ 		PyObject_SetAttrString(o, "offset",
+-		    PyInt_FromLong($1[i].offset));
++		    PyLong_FromSize_t($1[i].offset));
+ 		PyObject_SetAttrString(o, "size",
+-		    PyInt_FromLong($1[i].size));
++		    PyLong_FromSize_t($1[i].size));
+ 		PyList_SetItem($result, i, o);
+ 	}
+ }
+@@ -179,9 +179,9 @@ from packing import pack, unpack
+ 		PyObject_SetAttrString(o, "data", PyUnicode_FromStringAndSize(
+ 		    $1[i].data.data, $1[i].data.size));
+ 		PyObject_SetAttrString(o, "offset",
+-		    PyInt_FromLong($1[i].offset));
++		    PyLong_FromSize_t($1[i].offset));
+ 		PyObject_SetAttrString(o, "size",
+-		    PyInt_FromLong($1[i].size));
++		    PyLong_FromSize_t($1[i].size));
+ 		PyList_SetItem($result, i, o);
+ 	}
+  }
+@@ -210,7 +210,7 @@ from packing import pack, unpack
+ 	 * but that's awkward, since we don't have the file system and session.
+ 	 */
+ 	for (i = 0; i < *$2; i++) {
+-		PyObject *o = PyString_InternFromString(list[i]);
++		PyObject *o = PyUnicode_InternFromString(list[i]);
+ 		PyList_SetItem($result, i, o);
+ 		free(list[i]);
+ 	}
+@@ -235,7 +235,7 @@ from packing import pack, unpack
+ }
+ 
+ %typemap(argout) wt_off_t * {
+-	$result = PyInt_FromLong(*$1);
++	$result = PyLong_FromLongLong(*$1);
+ }
+ 
+ %typemap(freearg) (WT_MODIFY *, int *nentriesp) {
+@@ -285,7 +285,7 @@ from packing import pack, unpack
+ 		Py_DECREF(dataobj);
+ 
+ 		WT_GETATTR(offsetobj, modobj, "offset");
+-		if ((offset = PyInt_AsLong(offsetobj)) < 0) {
++		if ((offset = PyLong_AsLong(offsetobj)) < 0) {
+ 			Py_DECREF(offsetobj);
+ 			Py_DECREF(modobj);
+ 			freeModifyArray(modarray);
+@@ -296,7 +296,7 @@ from packing import pack, unpack
+ 		Py_DECREF(offsetobj);
+ 
+ 		WT_GETATTR(sizeobj, modobj, "size");
+-		if ((size = PyInt_AsLong(sizeobj)) < 0) {
++		if ((size = PyLong_AsLong(sizeobj)) < 0) {
+ 			Py_DECREF(sizeobj);
+ 			Py_DECREF(modobj);
+ 			freeModifyArray(modarray);

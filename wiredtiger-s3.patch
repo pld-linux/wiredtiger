@@ -1,0 +1,53 @@
+--- wiredtiger-11.3.1/ext/storage_sources/s3_store/s3_log_system.h.orig	2024-11-14 23:24:41.000000000 +0100
++++ wiredtiger-11.3.1/ext/storage_sources/s3_store/s3_log_system.h	2026-12-25 15:17:12.684009664 +0100
+@@ -68,6 +68,7 @@ public:
+       Aws::Utils::Logging::LogLevel logLevel, const char *tag, const char *format, ...) override;
+     void LogStream(Aws::Utils::Logging::LogLevel logLevel, const char *tag,
+       const Aws::OStringStream &messageStream) override;
++    void vaLog(Aws::Utils::Logging::LogLevel logLevel, const char* tag, const char* formatStr, va_list args) override;
+ 
+     // Sends error messages to WiredTiger's error level log stream.
+     void
+--- wiredtiger-11.3.1/ext/storage_sources/s3_store/s3_log_system.cpp.orig	2024-11-14 23:24:41.000000000 +0100
++++ wiredtiger-11.3.1/ext/storage_sources/s3_store/s3_log_system.cpp	2026-12-25 16:32:31.804504953 +0100
+@@ -42,27 +42,28 @@ S3LogSystem::Log(Aws::Utils::Logging::Lo
+ {
+     std::stringstream ss;
+     std::va_list args;
+-    va_list tmpArgs;
+     va_start(args, format);
+     char *outputBuff = nullptr;
+-    int requiredLength;
+ 
+-#ifdef _WIN32
+-    requiredLength = _vscprintf(formatStr, tmpArgs) + 1;
+-    outputBuff = (char *)malloc(requiredLength);
+-    vsnprintf_s(outputBuff, requiredLength, _TRUNCATE, formatStr, args);
+-#else
+-    requiredLength = vsnprintf(nullptr, 0, format, tmpArgs) + 1;
+-    outputBuff = (char *)malloc(requiredLength);
+-    vsnprintf(outputBuff, requiredLength, format, args);
+-#endif
+-    va_end(tmpArgs);
++    vasprintf(&outputBuff, format, args);
+     ss << outputBuff << std::endl;
+     free(outputBuff);
+     LogAwsMessage(tag, ss.str());
+     va_end(args);
+ }
+ 
++void
++S3LogSystem::vaLog(Aws::Utils::Logging::LogLevel logLevel, const char* tag, const char* formatStr, va_list args)
++{
++    std::stringstream ss;
++    char *outputBuff = nullptr;
++
++    vasprintf(&outputBuff, formatStr, args);
++    ss << outputBuff << std::endl;
++    free(outputBuff);
++    LogAwsMessage(tag, ss.str());
++}
++
+ // Overrides the interface's LogStream method to write the AWS SDK log stream to WiredTiger's log
+ // stream through a helper function. Inherited from AWS's LogSystemInterface.
+ void

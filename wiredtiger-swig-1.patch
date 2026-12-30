@@ -1,0 +1,203 @@
+From 9de7eff426a8d82f6a586b25950f4facac11e21d Mon Sep 17 00:00:00 2001
+From: Salman Javed <89359699+salman-javed-nz@users.noreply.github.com>
+Date: Mon, 20 Jul 2026 09:21:42 +1000
+Subject: [PATCH] WT-11988 Use $self for SWIG wrapped objects (#14229)
+
+The SWIG keyword is `$self`, not `self`. The code only worked because
+the generator happened to emit a C wrapper parameter named `self`. That
+name is an implementation detail and cannot be relied upon.
+---
+ lang/python/wiredtiger.i | 90 ++++++++++++++++++++--------------------
+ 1 file changed, 45 insertions(+), 45 deletions(-)
+
+diff --git a/lang/python/wiredtiger.i b/lang/python/wiredtiger.i
+index 67724f434dc..f6203b16b22 100644
+--- a/lang/python/wiredtiger.i
++++ b/lang/python/wiredtiger.i
+@@ -902,7 +902,7 @@ typedef int int_void;
+ 	 */
+ 	int _modify(WT_MODIFY *list) {
+ 		int count = (int)list[0].size;
+-		return (self->modify(self, &list[1], count));
++		return ($self->modify($self, &list[1], count));
+ 	}
+ 
+ %pythoncode %{
+@@ -1039,11 +1039,11 @@ typedef int int_void;
+ 
+ %extend __wt_session {
+ 	int _log_printf(const char *msg) {
+-		return self->log_printf(self, "%s", msg);
++		return $self->log_printf($self, "%s", msg);
+ 	}
+ 
+ 	int _freecb() {
+-		return (sessionFreeHandler(self));
++		return (sessionFreeHandler($self));
+ 	}
+ };
+ 
+@@ -1066,7 +1066,7 @@ typedef int int_void;
+ %rename (method) cclass::CONCAT(_,method);
+ %extend cclass {
+     int CONCAT(_, method) cargs {
+-        return (self->method cargs_call );
++        return ($self->method cargs_call );
+      }
+ };
+ %enddef
+@@ -1074,114 +1074,114 @@ typedef int int_void;
+ SIDESTEP_METHOD(__wt_storage_source, ss_customize_file_system,
+   (WT_SESSION *session, const char *bucket_name,
+     const char *auth_token, const char *config, WT_FILE_SYSTEM **file_systemp),
+-  (self, session, bucket_name, auth_token, config, file_systemp))
++  ($self, session, bucket_name, auth_token, config, file_systemp))
+ 
+ SIDESTEP_METHOD(__wt_storage_source, ss_flush,
+   (WT_SESSION *session, WT_FILE_SYSTEM *file_system,
+     const char *source, const char *object, const char *config),
+-  (self, session, file_system, source, object, config))
++  ($self, session, file_system, source, object, config))
+ 
+ SIDESTEP_METHOD(__wt_storage_source, ss_flush_finish,
+   (WT_SESSION *session, WT_FILE_SYSTEM *file_system,
+     const char *source, const char *object, const char *config),
+-  (self, session, file_system, source, object, config))
++  ($self, session, file_system, source, object, config))
+ 
+ SIDESTEP_METHOD(__wt_storage_source, terminate,
+   (WT_SESSION *session),
+-  (self, session))
++  ($self, session))
+ 
+ SIDESTEP_METHOD(__wt_file_system, fs_exist,
+   (WT_SESSION *session, const char *name, bool *existp),
+-  (self, session, name, existp))
++  ($self, session, name, existp))
+ 
+ SIDESTEP_METHOD(__wt_file_system, fs_open_file,
+   (WT_SESSION *session, const char *name, WT_FS_OPEN_FILE_TYPE file_type,
+     uint32_t flags, WT_FILE_HANDLE **file_handlep),
+-  (self, session, name, file_type, flags, file_handlep))
++  ($self, session, name, file_type, flags, file_handlep))
+ 
+ SIDESTEP_METHOD(__wt_file_system, fs_remove,
+   (WT_SESSION *session, const char *name, uint32_t flags),
+-  (self, session, name, flags))
++  ($self, session, name, flags))
+ 
+ SIDESTEP_METHOD(__wt_file_system, fs_rename,
+   (WT_SESSION *session, const char *from, const char *to, uint32_t flags),
+-  (self, session, from, to, flags))
++  ($self, session, from, to, flags))
+ 
+ SIDESTEP_METHOD(__wt_file_system, fs_size,
+   (WT_SESSION *session, const char *name, wt_off_t *sizep),
+-  (self, session, name, sizep))
++  ($self, session, name, sizep))
+ 
+ SIDESTEP_METHOD(__wt_file_system, terminate,
+   (WT_SESSION *session),
+-  (self, session))
++  ($self, session))
+ 
+ SIDESTEP_METHOD(__wt_file_handle, close,
+   (WT_SESSION *session),
+-  (self, session))
++  ($self, session))
+ 
+ SIDESTEP_METHOD(__wt_file_handle, fh_advise,
+   (WT_SESSION *session, wt_off_t offset, wt_off_t len, int advice),
+-  (self, session, offset, len, advice))
++  ($self, session, offset, len, advice))
+ 
+ SIDESTEP_METHOD(__wt_file_handle, fh_extend,
+   (WT_SESSION *session, wt_off_t offset),
+-  (self, session, offset))
++  ($self, session, offset))
+ 
+ SIDESTEP_METHOD(__wt_file_handle, fh_extend_nolock,
+   (WT_SESSION *session, wt_off_t offset),
+-  (self, session, offset))
++  ($self, session, offset))
+ 
+ SIDESTEP_METHOD(__wt_file_handle, fh_lock,
+   (WT_SESSION *session, bool lock),
+-  (self, session, lock))
++  ($self, session, lock))
+ 
+ SIDESTEP_METHOD(__wt_file_handle, fh_map,
+   (WT_SESSION *session, bool lock, void *mapped_regionp, size_t *lengthp, void *mapped_cookiep),
+-  (self, session, mapped_regionp, lengthp, mapped_cookiep))
++  ($self, session, mapped_regionp, lengthp, mapped_cookiep))
+ 
+ SIDESTEP_METHOD(__wt_file_handle, fh_map_discard,
+   (WT_SESSION *session, void *map, size_t length, void *mapped_cookie),
+-  (self, session, map, length, mapped_cookie))
++  ($self, session, map, length, mapped_cookie))
+ 
+ SIDESTEP_METHOD(__wt_file_handle, fh_map_preload,
+   (WT_SESSION *session, const void *map, size_t length, void *mapped_cookie),
+-  (self, session, map, length, mapped_cookie))
++  ($self, session, map, length, mapped_cookie))
+ 
+ SIDESTEP_METHOD(__wt_file_handle, fh_unmap,
+   (WT_SESSION *session, void *mapped_region, size_t length, void *mapped_cookie),
+-  (self, session, mapped_region, length, mapped_cookie))
++  ($self, session, mapped_region, length, mapped_cookie))
+ 
+    /*
+ SIDESTEP_METHOD(__wt_file_handle, fh_read,
+   (WT_SESSION *session, wt_off_t offset, size_t len, void *buf),
+-  (self, session, offset, len, buf))
++  ($self, session, offset, len, buf))
+    */
+ 
+ SIDESTEP_METHOD(__wt_file_handle, fh_size,
+   (WT_SESSION *session, wt_off_t *sizep),
+-  (self, session, sizep))
++  ($self, session, sizep))
+ 
+ SIDESTEP_METHOD(__wt_file_handle, fh_sync,
+   (WT_SESSION *session),
+-  (self, session))
++  ($self, session))
+ 
+ SIDESTEP_METHOD(__wt_file_handle, fh_sync_nowait,
+   (WT_SESSION *session),
+-  (self, session))
++  ($self, session))
+ 
+ SIDESTEP_METHOD(__wt_file_handle, fh_truncate,
+   (WT_SESSION *session, wt_off_t offset),
+-  (self, session, offset))
++  ($self, session, offset))
+ 
+ SIDESTEP_METHOD(__wt_file_handle, fh_write,
+   (WT_SESSION *session, unsigned long offset, size_t length, const void *buf),
+-  (self, session, offset, length, buf))
++  ($self, session, offset, length, buf))
+ 
+ %ignore __wt_file_handle::fh_read;
+ %rename (fh_read) __wt_file_handle::_fh_read;
+ %extend __wt_file_handle {
+     int _fh_read(WT_SESSION *session, unsigned long offset, size_t length, void *buf) {
+-        return (self->fh_read(self, session, offset, length, buf));
++        return ($self->fh_read($self, session, offset, length, buf));
+     }
+ };
+ 
+@@ -1192,11 +1192,11 @@ SIDESTEP_METHOD(__wt_file_handle, fh_wri
+ %extend __wt_file_system {
+     int _fs_directory_list(WT_SESSION *session, const char *directory, const char *prefix,
+       char ***dirlist, int *countp) {
+-        return (self->fs_directory_list(self, session, directory, prefix, dirlist, countp));
++        return ($self->fs_directory_list($self, session, directory, prefix, dirlist, countp));
+     }
+     int _fs_directory_list_single(WT_SESSION *session, const char *directory, const char *prefix,
+       char ***dirlist, int *countp) {
+-        return (self->fs_directory_list_single(self, session, directory, prefix, dirlist, countp));
++        return ($self->fs_directory_list_single($self, session, directory, prefix, dirlist, countp));
+     }
+ };
+ 
